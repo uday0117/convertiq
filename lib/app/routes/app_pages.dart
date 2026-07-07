@@ -3,11 +3,9 @@ import 'package:convertiq/features/currency/bindings/currency_binding.dart';
 import 'package:convertiq/features/currency/views/currency_view.dart';
 import 'package:convertiq/features/historical_rates/bindings/historical_rates_binding.dart';
 import 'package:convertiq/features/historical_rates/views/historical_rates_view.dart';
-import 'package:convertiq/features/settings/bindings/app_information_binding.dart';
+import 'package:convertiq/features/rate_alerts/bindings/rate_alerts_binding.dart';
+import 'package:convertiq/features/rate_alerts/views/rate_alerts_view.dart';
 import 'package:convertiq/features/settings/bindings/settings_binding.dart';
-import 'package:convertiq/features/settings/views/about_view.dart';
-import 'package:convertiq/features/settings/views/app_information_view.dart';
-import 'package:convertiq/features/settings/views/legal_document_view.dart';
 import 'package:convertiq/features/settings/views/settings_view.dart';
 import 'package:convertiq/features/splash/bindings/splash_binding.dart';
 import 'package:convertiq/features/splash/views/splash_view.dart';
@@ -34,26 +32,14 @@ abstract final class AppPages {
       binding: HistoricalRatesBinding(),
     ),
     GetPage(
+      name: AppRoutes.rateAlerts,
+      page: () => const RateAlertsView(),
+      binding: RateAlertsBinding(),
+    ),
+    GetPage(
       name: AppRoutes.settings,
       page: () => const SettingsView(),
       binding: SettingsBinding(),
-    ),
-    GetPage(
-      name: AppRoutes.privacyPolicy,
-      page: () => const PrivacyPolicyView(),
-    ),
-    GetPage(
-      name: AppRoutes.termsOfService,
-      page: () => const TermsOfServiceView(),
-    ),
-    GetPage(
-      name: AppRoutes.about,
-      page: () => const AboutView(),
-    ),
-    GetPage(
-      name: AppRoutes.appInformation,
-      page: () => const AppInformationView(),
-      binding: AppInformationBinding(),
     ),
   ];
 }

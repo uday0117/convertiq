@@ -1,15 +1,15 @@
-import 'package:convertiq/app/routes/app_routes.dart';
-import 'package:convertiq/core/services/premium_service.dart';
+import 'package:convertiq/core/constants/app_constants.dart';
+import 'package:convertiq/core/constants/locale_options.dart';
 import 'package:convertiq/core/constants/settings_constants.dart';
-import 'package:convertiq/core/widgets/app_card.dart';
+import 'package:convertiq/core/services/premium_service.dart';
+import 'package:convertiq/core/utils/l10n_extension.dart';
+import 'package:convertiq/core/utils/theme_mode_mapper.dart';
 import 'package:convertiq/core/widgets/app_scaffold.dart';
 import 'package:convertiq/features/currency/widgets/currency_picker_sheet.dart';
 import 'package:convertiq/features/settings/controllers/settings_controller.dart';
-import 'package:convertiq/features/settings/widgets/settings_list_tile.dart';
-import 'package:convertiq/features/settings/widgets/settings_section_header.dart';
-import 'package:convertiq/features/settings/widgets/theme_mode_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Main settings screen for app preferences and legal links.
 class SettingsView extends GetView<SettingsController> {
@@ -17,8 +17,11 @@ class SettingsView extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+
     return AppScaffold(
-      title: 'Settings',
+      title: l10n.settings,
       showBackButton: true,
       body: Obx(() {
         final settings = controller.settings.value;
@@ -28,159 +31,145 @@ class SettingsView extends GetView<SettingsController> {
 
         final defaultCurrency = settings.defaultBaseCurrency;
         final currency = controller.currencyFor(defaultCurrency);
+        final localeLabel = AppLocaleOptions.labelForKey(
+          controller.selectedLocaleKey,
+          l10n,
+        );
+        final isSaving = controller.isSaving.value;
 
-        return SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SettingsSectionHeader(title: 'Appearance'),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Theme',
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    ThemeModeSelector(
-                      selectedMode: controller.selectedThemeMode,
-                      onModeSelected: controller.setThemeMode,
-                      enabled: !controller.isSaving.value,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              const SettingsSectionHeader(title: 'Conversion'),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SettingsListTile(
-                      title: 'Default currency',
-                      subtitle: currency?.name ?? defaultCurrency,
-                      value: defaultCurrency,
-                      icon: Icons.currency_exchange_rounded,
-                      onTap: () => _pickDefaultCurrency(context),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Decimal precision',
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    _DecimalPrecisionSelector(
-                      selected: settings.decimalPlaces,
-                      onSelected: controller.setDecimalPlaces,
-                      enabled: !controller.isSaving.value,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Refresh interval',
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    _RefreshIntervalSelector(
-                      selectedMinutes: settings.refreshIntervalMinutes,
-                      onSelected: controller.setRefreshIntervalMinutes,
-                      enabled: !controller.isSaving.value,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              const SettingsSectionHeader(title: 'Premium'),
-              AppCard(
-                child: Obx(() {
-                  final isPremium = controller.isPremiumActive;
-                  final remaining = Get.isRegistered<PremiumService>()
-                      ? Get.find<PremiumService>().remainingPremiumTime
-                      : null;
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        isPremium ? 'Ad-free mode active' : 'Go ad-free',
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        isPremium && remaining != null
-                            ? 'Premium expires in ${_formatRemaining(remaining)}.'
-                            : 'Watch a short ad to remove ads for 24 hours.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
-                      ),
-                      if (!isPremium) ...[
-                        const SizedBox(height: 12),
-                        FilledButton.icon(
-                          onPressed: controller.isLoadingRewarded.value
-                              ? null
-                              : controller.watchAdForPremium,
-                          icon: controller.isLoadingRewarded.value
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.workspace_premium_rounded),
-                          label: const Text('Watch ad for ad-free mode'),
-                        ),
-                      ],
-                    ],
-                  );
-                }),
-              ),
-              const SizedBox(height: 20),
-              const SettingsSectionHeader(title: 'Legal'),
-              AppCard(
-                child: Column(
-                  children: [
-                    SettingsListTile(
-                      title: SettingsConstants.privacyPolicyTitle,
-                      icon: Icons.privacy_tip_outlined,
-                      onTap: () => Get.toNamed(AppRoutes.privacyPolicy),
-                    ),
-                    const SizedBox(height: 8),
-                    SettingsListTile(
-                      title: SettingsConstants.termsTitle,
-                      icon: Icons.description_outlined,
-                      onTap: () => Get.toNamed(AppRoutes.termsOfService),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              const SettingsSectionHeader(title: 'About'),
-              AppCard(
-                child: Column(
-                  children: [
-                    SettingsListTile(
-                      title: SettingsConstants.aboutTitle,
-                      icon: Icons.info_outline_rounded,
-                      onTap: () => Get.toNamed(AppRoutes.about),
-                    ),
-                    const SizedBox(height: 8),
-                    SettingsListTile(
-                      title: 'App information',
-                      icon: Icons.smartphone_rounded,
-                      onTap: () => Get.toNamed(AppRoutes.appInformation),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        return ListView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppConstants.defaultPadding,
+            vertical: 12,
           ),
+          children: [
+            _PremiumTile(controller: controller),
+            const SizedBox(height: 20),
+            _SectionLabel(title: 'Appearance'),
+            _SettingsTile(
+              icon: Icons.language_rounded,
+              title: l10n.language,
+              subtitle: localeLabel,
+              onTap: isSaving ? null : () => _pickLanguage(context),
+            ),
+            _SettingsTile(
+              icon: Icons.palette_outlined,
+              title: 'Theme',
+              trailing: _ThemePicker(
+                selected: controller.selectedThemeMode,
+                enabled: !isSaving,
+                onSelected: controller.setThemeMode,
+              ),
+              showChevron: false,
+            ),
+            const SizedBox(height: 20),
+            _SectionLabel(title: 'Converter'),
+            _SettingsTile(
+              icon: Icons.currency_exchange_rounded,
+              title: 'Default currency',
+              subtitle: currency?.name ?? defaultCurrency,
+              trailing: Text(
+                defaultCurrency,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => _pickDefaultCurrency(context),
+            ),
+            _SettingsTile(
+              icon: Icons.numbers_rounded,
+              title: 'Decimal places',
+              trailing: _DecimalPrecisionSelector(
+                selected: settings.decimalPlaces,
+                onSelected: controller.setDecimalPlaces,
+                enabled: !isSaving,
+              ),
+              showChevron: false,
+            ),
+            const SizedBox(height: 20),
+            _SectionLabel(title: 'Legal'),
+            _SettingsTile(
+              icon: Icons.privacy_tip_outlined,
+              title: SettingsConstants.privacyPolicyTitle,
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _launchUrl(AppConstants.privacyPolicyUrl),
+            ),
+            _SettingsTile(
+              icon: Icons.description_outlined,
+              title: SettingsConstants.termsTitle,
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _launchUrl(AppConstants.termsOfServiceUrl),
+            ),
+            const SizedBox(height: 28),
+            Center(
+              child: Text(
+                '${AppConstants.appName} v${AppConstants.appVersion}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Center(
+              child: Text(
+                'UK Solutions',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
         );
       }),
     );
+  }
+
+  Future<void> _launchUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<void> _pickLanguage(BuildContext context) async {
+    final l10n = context.l10n;
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(
+                l10n.language,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            ...AppLocaleOptions.options.map(
+              (option) => ListTile(
+                title: Text(AppLocaleOptions.labelForKey(option.key, l10n)),
+                trailing: controller.selectedLocaleKey == option.key
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                      )
+                    : null,
+                onTap: () => Navigator.pop(context, option.key),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (selected != null) {
+      await controller.setLocale(selected);
+    }
   }
 
   Future<void> _pickDefaultCurrency(BuildContext context) async {
@@ -192,7 +181,7 @@ class SettingsView extends GetView<SettingsController> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => CurrencyPickerSheet(
-        title: 'Default currency',
+        title: context.l10n.selectCurrency,
         currencies: controller.currencies,
         selectedCode: settings.defaultBaseCurrency,
       ),
@@ -202,12 +191,188 @@ class SettingsView extends GetView<SettingsController> {
       await controller.setDefaultCurrency(selected);
     }
   }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.showChevron = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool showChevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+      child: ListTile(
+        leading: Icon(icon, color: theme.colorScheme.primary),
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: trailing ??
+            (showChevron && onTap != null
+                ? Icon(
+                    Icons.chevron_right_rounded,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )
+                : null),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _PremiumTile extends StatelessWidget {
+  const _PremiumTile({required this.controller});
+
+  final SettingsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Obx(() {
+      final isPremium = controller.isPremiumActive;
+      final remaining = Get.isRegistered<PremiumService>()
+          ? Get.find<PremiumService>().remainingPremiumTime
+          : null;
+
+      return Card(
+        elevation: 0,
+        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.55),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(
+                Icons.workspace_premium_rounded,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isPremium ? 'Ad-free active' : 'Go ad-free',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      isPremium && remaining != null
+                          ? 'Expires in ${_formatRemaining(remaining)}'
+                          : 'Watch one ad for 24 hours without ads',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isPremium)
+                FilledButton.tonal(
+                  onPressed: controller.isLoadingRewarded.value
+                      ? null
+                      : controller.watchAdForPremium,
+                  child: controller.isLoadingRewarded.value
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Watch ad'),
+                ),
+            ],
+          ),
+        ),
+      );
+    });
+  }
 
   String _formatRemaining(Duration duration) {
     final hours = duration.inHours;
     final minutes = duration.inMinutes.remainder(60);
     if (hours > 0) return '${hours}h ${minutes}m';
     return '${minutes}m';
+  }
+}
+
+class _ThemePicker extends StatelessWidget {
+  const _ThemePicker({
+    required this.selected,
+    required this.onSelected,
+    required this.enabled,
+  });
+
+  final ThemeMode selected;
+  final ValueChanged<ThemeMode> onSelected;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    const modes = [
+      (ThemeMode.system, Icons.brightness_auto_rounded),
+      (ThemeMode.light, Icons.light_mode_rounded),
+      (ThemeMode.dark, Icons.dark_mode_rounded),
+    ];
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: modes.map((entry) {
+        final isSelected = selected == entry.$1;
+        return Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: ThemeModeMapper.label(entry.$1),
+            onPressed: enabled ? () => onSelected(entry.$1) : null,
+            icon: Icon(entry.$2),
+            style: IconButton.styleFrom(
+              backgroundColor: isSelected
+                  ? Theme.of(context).colorScheme.primaryContainer
+                  : null,
+              foregroundColor: isSelected
+                  ? Theme.of(context).colorScheme.onPrimaryContainer
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        );
+      }).toList(),
+    );
   }
 }
 
@@ -237,42 +402,6 @@ class _DecimalPrecisionSelector extends StatelessWidget {
       onSelectionChanged:
           enabled ? (selection) => onSelected(selection.first) : null,
       showSelectedIcon: false,
-    );
-  }
-}
-
-class _RefreshIntervalSelector extends StatelessWidget {
-  const _RefreshIntervalSelector({
-    required this.selectedMinutes,
-    required this.onSelected,
-    required this.enabled,
-  });
-
-  final int selectedMinutes;
-  final ValueChanged<int> onSelected;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonFormField<int>(
-      key: ValueKey(selectedMinutes),
-      initialValue: selectedMinutes,
-      decoration: const InputDecoration(
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      ),
-      items: SettingsConstants.refreshIntervalOptions
-          .map(
-            (option) => DropdownMenuItem<int>(
-              value: option.minutes,
-              child: Text(option.label),
-            ),
-          )
-          .toList(),
-      onChanged: enabled
-          ? (value) {
-              if (value != null) onSelected(value);
-            }
-          : null,
     );
   }
 }
