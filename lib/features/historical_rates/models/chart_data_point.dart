@@ -1,0 +1,10 @@
+/// A single exchange rate observation for chart rendering.
+class ChartDataPoint {
+  const ChartDataPoint({
+    required this.date,
+    required this.rate,
+  });
+
+  final DateTime date;
+  final double rate;
+}
