@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:convertiq/core/services/analytics_service.dart';
+import 'package:convertiq/core/services/home_widget_service.dart';
+import 'package:convertiq/core/services/rate_alert_service.dart';
 import 'package:convertiq/core/base/base_controller.dart';
 import 'package:convertiq/core/constants/app_constants.dart';
 import 'package:convertiq/core/errors/exceptions.dart';
 import 'package:convertiq/core/services/connectivity_service.dart';
+import 'package:convertiq/core/utils/l10n_extension.dart';
 import 'package:convertiq/core/utils/number_formatter.dart';
 import 'package:convertiq/core/utils/validators.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +21,9 @@ import 'package:convertiq/domain/entities/recent_conversion.dart';
 import 'package:convertiq/domain/entities/time_series_rates.dart';
 import 'package:convertiq/domain/repositories/currency_repository.dart';
 import 'package:convertiq/domain/repositories/user_preferences_repository.dart';
+import 'package:convertiq/features/currency/models/multi_currency_result.dart';
+import 'package:convertiq/features/currency/widgets/tip_split_sheet.dart';
+import 'package:convertiq/app/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -41,10 +47,13 @@ class CurrencyController extends BaseController {
   final RxList<Currency> currencies = <Currency>[].obs;
   final RxList<String> favoriteCurrencies = <String>[].obs;
   final RxList<RecentConversion> recentConversions = <RecentConversion>[].obs;
+  final RxList<MultiCurrencyResult> multiCurrencyResults =
+      <MultiCurrencyResult>[].obs;
   final Rxn<ExchangeRates> latestRates = Rxn<ExchangeRates>();
   final Rxn<ExchangeRates> historicalRates = Rxn<ExchangeRates>();
   final Rxn<TimeSeriesRates> timeSeriesRates = Rxn<TimeSeriesRates>();
   final Rxn<ConversionResult> conversionResult = Rxn<ConversionResult>();
+  final RxnDouble dayChangePercent = RxnDouble();
   final RxString fromCurrency = 'USD'.obs;
   final RxString toCurrency = 'EUR'.obs;
   final RxBool isOffline = false.obs;
@@ -55,8 +64,14 @@ class CurrencyController extends BaseController {
   Timer? _debounceTimer;
   Timer? _refreshTimer;
   StreamSubscription<bool>? _connectivitySubscription;
+  Future<void>? _conversionInFlight;
+  String? _lastConversionKey;
+  var _isInitializing = false;
 
   int get decimalPlaces => _appSettingsController.decimalPlaces;
+
+  double get rateAdjustmentPercent =>
+      _appSettingsController.settings.value?.rateAdjustmentPercent ?? 0;
 
   bool get showOfflineIndicator => _appSettingsController.showOfflineIndicator;
 
@@ -69,20 +84,51 @@ class CurrencyController extends BaseController {
   String get formattedConvertedAmount {
     final result = conversionResult.value;
     if (result == null) return '—';
-    return formatAmount(result.convertedAmount);
+    return formatAmount(_adjustedConvertedAmount(result));
   }
 
-  String? get exchangeRateLabel {
-    final result = conversionResult.value;
-    if (result == null) return null;
-    return '1 ${result.fromCurrency} = '
-        '${formatRate(result.rate)} ${result.toCurrency}';
+  double _adjustedRate(ConversionResult result) {
+    return result.rate * (1 + rateAdjustmentPercent / 100);
   }
 
-  String? get lastUpdatedLabel {
+  double _adjustedConvertedAmount(ConversionResult result) {
+    final amount = parsedAmount ?? result.amount;
+    return amount * _adjustedRate(result);
+  }
+
+  String? exchangeRateLabel(BuildContext context) {
     final result = conversionResult.value;
     if (result == null) return null;
-    return 'Updated ${NumberFormatter.formatCompactDate(result.date)}';
+    final rate = formatRate(_adjustedRate(result));
+    final label = context.l10n.exchangeRate(
+      result.fromCurrency,
+      rate,
+      result.toCurrency,
+    );
+    if (rateAdjustmentPercent == 0) return label;
+    return '$label (${context.l10n.adjusted})';
+  }
+
+  String? lastUpdatedLabel(BuildContext context) {
+    final result = conversionResult.value;
+    if (result == null) return null;
+    return context.l10n.updatedAt(
+      NumberFormatter.formatCompactDate(result.date),
+    );
+  }
+
+  String buildShareText(ConversionResult result, BuildContext context) {
+    final l10n = context.l10n;
+    final amount = formatAmount(result.amount);
+    final converted = formatAmount(result.convertedAmount);
+    final rate = formatRate(result.rate);
+    final date = NumberFormatter.formatCompactDate(result.date);
+
+    return '$amount ${result.fromCurrency} = '
+        '$converted ${result.toCurrency}\n'
+        '${l10n.shareRateLine(result.fromCurrency, rate, result.toCurrency)}\n'
+        '${l10n.shareUpdatedLine(date)}\n'
+        '${l10n.shareViaApp(AppConstants.appName)}';
   }
 
   bool get canCopyOrShare => conversionResult.value != null;
@@ -125,6 +171,7 @@ class CurrencyController extends BaseController {
     hasLoadError.value = false;
     errorMessage.value = null;
     setLoading(true);
+    _isInitializing = true;
 
     try {
       await loadUserPreferences();
@@ -136,6 +183,7 @@ class CurrencyController extends BaseController {
 
       await _loadCurrencies();
       await _performLiveConversion();
+      unawaited(_refreshMultiCurrencyBoard());
       _restartRefreshTimer();
     } on AppException catch (error) {
       hasLoadError.value = true;
@@ -144,6 +192,7 @@ class CurrencyController extends BaseController {
       hasLoadError.value = true;
       errorMessage.value = error.toString();
     } finally {
+      _isInitializing = false;
       setLoading(false);
     }
   }
@@ -155,7 +204,7 @@ class CurrencyController extends BaseController {
       final wasOffline = isOffline.value;
       isOffline.value = !connected;
 
-      if (wasOffline && connected && canConvert) {
+      if (wasOffline && connected && canConvert && !_isInitializing) {
         _performLiveConversion();
       }
     });
@@ -293,10 +342,29 @@ class CurrencyController extends BaseController {
   Future<void> _performLiveConversion() async {
     if (!canConvert) {
       conversionResult.value = null;
+      dayChangePercent.value = null;
+      multiCurrencyResults.clear();
       return;
     }
 
     final amount = parsedAmount!;
+    final key =
+        '${fromCurrency.value}|${toCurrency.value}|$amount';
+
+    if (_conversionInFlight != null && _lastConversionKey == key) {
+      return _conversionInFlight!;
+    }
+
+    _lastConversionKey = key;
+    _conversionInFlight = _executeConversion(amount);
+    try {
+      await _conversionInFlight;
+    } finally {
+      _conversionInFlight = null;
+    }
+  }
+
+  Future<void> _executeConversion(double amount) async {
     isConverting.value = true;
     errorMessage.value = null;
 
@@ -309,14 +377,46 @@ class CurrencyController extends BaseController {
       conversionResult.value = result;
       await _saveRecentConversion(result);
       _logAnalyticsConversion(result);
+      unawaited(_loadDayChange(result));
+      unawaited(_refreshMultiCurrencyBoard());
+      unawaited(_updateHomeWidget(result));
+      unawaited(_checkRateAlerts());
     } on AppException catch (error) {
       conversionResult.value = null;
+      dayChangePercent.value = null;
       errorMessage.value = error.message;
     } catch (error) {
       conversionResult.value = null;
+      dayChangePercent.value = null;
       errorMessage.value = error.toString();
     } finally {
       isConverting.value = false;
+    }
+  }
+
+  Future<void> _loadDayChange(ConversionResult result) async {
+    if (result.fromCurrency == result.toCurrency) {
+      dayChangePercent.value = null;
+      return;
+    }
+
+    try {
+      final yesterday = result.date.subtract(const Duration(days: 1));
+      final historical = await _repository.getHistoricalRates(
+        date: yesterday,
+        base: result.fromCurrency,
+        symbols: [result.toCurrency],
+      );
+      final previousRate = historical.rates[result.toCurrency];
+      if (previousRate == null || previousRate == 0) {
+        dayChangePercent.value = null;
+        return;
+      }
+
+      dayChangePercent.value =
+          ((result.rate - previousRate) / previousRate) * 100;
+    } catch (_) {
+      dayChangePercent.value = null;
     }
   }
 
@@ -353,7 +453,7 @@ class CurrencyController extends BaseController {
     await Clipboard.setData(ClipboardData(text: text));
     _logAnalyticsCopy();
     Get.snackbar(
-      'Copied',
+      Get.context!.l10n.copied,
       text,
       snackPosition: SnackPosition.BOTTOM,
       duration: const Duration(seconds: 2),
@@ -364,21 +464,10 @@ class CurrencyController extends BaseController {
     final result = conversionResult.value;
     if (result == null) return;
 
-    await SharePlus.instance.share(ShareParams(text: buildShareText(result)));
+    await SharePlus.instance.share(
+      ShareParams(text: buildShareText(result, Get.context!)),
+    );
     _logAnalyticsShare();
-  }
-
-  String buildShareText(ConversionResult result) {
-    final amount = formatAmount(result.amount);
-    final converted = formatAmount(result.convertedAmount);
-    final rate = formatRate(result.rate);
-    final date = NumberFormatter.formatCompactDate(result.date);
-
-    return '$amount ${result.fromCurrency} = '
-        '$converted ${result.toCurrency}\n'
-        'Rate: 1 ${result.fromCurrency} = $rate ${result.toCurrency}\n'
-        'Updated: $date\n'
-        'Via ${AppConstants.appName}';
   }
 
   String formatAmount(double value) {
@@ -402,28 +491,159 @@ class CurrencyController extends BaseController {
     return value.toString();
   }
 
-  Future<void> toggleFavorite(String currencyCode) => _run(() async {
-        final code = currencyCode.toUpperCase();
-        final isFavorite = favoriteCurrencies.contains(code);
+  void selectPopularCurrency(String code, {required bool asTarget}) {
+    final normalized = code.toUpperCase();
+    if (asTarget) {
+      if (normalized == fromCurrency.value) return;
+      toCurrency.value = normalized;
+    } else {
+      if (normalized == toCurrency.value) return;
+      fromCurrency.value = normalized;
+    }
+    _performLiveConversion();
+  }
 
-        if (isFavorite) {
-          await _preferencesRepository.removeFavorite(code);
-        } else {
-          await _preferencesRepository.addFavorite(code);
-        }
+  Future<void> toggleFavorite(String currencyCode) async {
+    try {
+      final code = currencyCode.toUpperCase();
+      final isFavorite = favoriteCurrencies.contains(code);
 
-        favoriteCurrencies.assignAll(
-          await _preferencesRepository.getFavoriteCurrencies(),
-        );
-      });
+      if (isFavorite) {
+        await _preferencesRepository.removeFavorite(code);
+      } else {
+        await _preferencesRepository.addFavorite(code);
+      }
+
+      favoriteCurrencies.assignAll(
+        await _preferencesRepository.getFavoriteCurrencies(),
+      );
+      unawaited(_refreshMultiCurrencyBoard());
+    } catch (_) {
+      // Favorites are non-critical; ignore persistence failures.
+    }
+  }
 
   Future<void> updateSettings(AppSettings settings) =>
       _appSettingsController.updateSettings(settings);
+
+  Future<void> setRateAdjustment(double percent) async {
+    final current = _appSettingsController.settings.value;
+    if (current == null) return;
+    await _appSettingsController.updateSettings(
+      current.copyWith(rateAdjustmentPercent: percent),
+    );
+    if (conversionResult.value != null) {
+      conversionResult.refresh();
+    }
+  }
+
+  double? get effectiveExchangeRate {
+    final result = conversionResult.value;
+    if (result == null) return null;
+    return _adjustedRate(result);
+  }
+
+  Future<void> openTipSplit(BuildContext context) async {
+    final result = conversionResult.value;
+    final amount = parsedAmount;
+    if (result == null || amount == null) {
+      Get.snackbar(
+        Get.context!.l10n.tipSplit,
+        Get.context!.l10n.conversionFailed,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
+    await TipSplitSheet.show(
+      context,
+      billAmount: amount,
+      fromCurrency: fromCurrency.value,
+      toCurrency: toCurrency.value,
+      exchangeRate: _adjustedRate(result),
+      decimalPlaces: decimalPlaces,
+    );
+  }
+
+  void openRateAlerts() {
+    Get.toNamed(
+      AppRoutes.rateAlerts,
+      arguments: {
+        'from': fromCurrency.value,
+        'to': toCurrency.value,
+        'rate': conversionResult.value?.rate,
+      },
+    );
+  }
+
+  Future<void> _updateHomeWidget(ConversionResult result) async {
+    await HomeWidgetService.update(
+      fromCurrency: result.fromCurrency,
+      toCurrency: result.toCurrency,
+      amount: formatAmount(result.amount),
+      convertedAmount: formatAmount(_adjustedConvertedAmount(result)),
+      rate: formatRate(_adjustedRate(result)),
+      updatedAt: NumberFormatter.formatCompactDate(result.date),
+    );
+  }
+
+  Future<void> _checkRateAlerts() async {
+    if (!Get.isRegistered<RateAlertService>()) return;
+    await Get.find<RateAlertService>().checkAlerts();
+  }
 
   Future<void> clearRecentConversions() => _run(() async {
         await _preferencesRepository.clearRecentConversions();
         recentConversions.clear();
       });
+
+  String get multiCurrencyAmountLabel {
+    final amount = parsedAmount;
+    if (amount == null) return '';
+    return '${formatAmount(amount)} ${fromCurrency.value}';
+  }
+
+  Future<void> _refreshMultiCurrencyBoard() async {
+    if (!canConvert) {
+      multiCurrencyResults.clear();
+      return;
+    }
+
+    final targets = favoriteCurrencies
+        .where((code) => code != fromCurrency.value)
+        .toList();
+
+    if (targets.isEmpty) {
+      multiCurrencyResults.clear();
+      return;
+    }
+
+    try {
+      final rates = await _repository.getLatestRates(
+        base: fromCurrency.value,
+        symbols: targets,
+      );
+      final amount = parsedAmount!;
+
+      multiCurrencyResults.assignAll(
+        targets
+            .map((code) {
+              final rate = rates.rates[code];
+              if (rate == null || rate <= 0) return null;
+              return MultiCurrencyResult(
+                code: code,
+                rate: rate,
+                convertedAmount:
+                    amount * rate * (1 + rateAdjustmentPercent / 100),
+              );
+            })
+            .whereType<MultiCurrencyResult>()
+            .toList(),
+      );
+    } catch (_) {
+      multiCurrencyResults.clear();
+    }
+  }
 
   Future<void> _run(Future<void> Function() action) async {
     errorMessage.value = null;

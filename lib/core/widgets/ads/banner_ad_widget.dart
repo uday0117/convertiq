@@ -17,6 +17,7 @@ class BannerAdWidget extends StatefulWidget {
 class _BannerAdWidgetState extends State<BannerAdWidget> {
   BannerAd? _bannerAd;
   var _isLoaded = false;
+  var _loadFailed = false;
   var _loadAttempted = false;
   static const _tag = 'BannerAdWidget';
 
@@ -50,7 +51,9 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
         },
         onAdFailedToLoad: (ad, error) {
           ad.dispose();
+          _bannerAd = null;
           AppLogger.warning('Banner failed: ${error.message}', tag: _tag);
+          if (mounted) setState(() => _loadFailed = true);
         },
         onAdImpression: (_) {
           if (Get.isRegistered<AnalyticsService>()) {
@@ -83,17 +86,12 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
   Widget _buildBanner() {
     final ad = _bannerAd;
+    if (_loadFailed || (!_isLoaded && ad == null)) {
+      return const SizedBox.shrink();
+    }
+
     if (!_isLoaded || ad == null) {
-      return const SizedBox(
-        height: 50,
-        child: Center(
-          child: SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-      );
+      return const SizedBox(height: 50);
     }
 
     return SizedBox(

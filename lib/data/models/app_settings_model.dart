@@ -9,6 +9,8 @@ class AppSettingsModel extends Model {
     required this.showOfflineIndicator,
     required this.themeMode,
     required this.refreshIntervalMinutes,
+    required this.locale,
+    this.rateAdjustmentPercent = 0,
   });
 
   factory AppSettingsModel.fromJson(Map<String, dynamic> json) {
@@ -25,6 +27,10 @@ class AppSettingsModel extends Model {
       themeMode: json['theme_mode'] as String? ?? defaults.themeMode,
       refreshIntervalMinutes: json['refresh_interval_minutes'] as int? ??
           defaults.refreshIntervalMinutes,
+      locale: json['locale'] as String? ?? defaults.locale,
+      rateAdjustmentPercent:
+          (json['rate_adjustment_percent'] as num?)?.toDouble() ??
+              defaults.rateAdjustmentPercent,
     );
   }
 
@@ -36,6 +42,8 @@ class AppSettingsModel extends Model {
       showOfflineIndicator: entity.showOfflineIndicator,
       themeMode: entity.themeMode,
       refreshIntervalMinutes: entity.refreshIntervalMinutes,
+      locale: entity.locale,
+      rateAdjustmentPercent: entity.rateAdjustmentPercent,
     );
   }
 
@@ -46,6 +54,8 @@ class AppSettingsModel extends Model {
     showOfflineIndicator: true,
     themeMode: 'system',
     refreshIntervalMinutes: 0,
+    locale: 'system',
+    rateAdjustmentPercent: 0,
   );
 
   final String defaultBaseCurrency;
@@ -54,6 +64,8 @@ class AppSettingsModel extends Model {
   final bool showOfflineIndicator;
   final String themeMode;
   final int refreshIntervalMinutes;
+  final String locale;
+  final double rateAdjustmentPercent;
 
   Map<String, dynamic> toJson() => {
         'default_base_currency': defaultBaseCurrency,
@@ -62,6 +74,8 @@ class AppSettingsModel extends Model {
         'show_offline_indicator': showOfflineIndicator,
         'theme_mode': themeMode,
         'refresh_interval_minutes': refreshIntervalMinutes,
+        'locale': locale,
+        'rate_adjustment_percent': rateAdjustmentPercent,
       };
 
   @override
@@ -72,5 +86,7 @@ class AppSettingsModel extends Model {
         showOfflineIndicator: showOfflineIndicator,
         themeMode: themeMode,
         refreshIntervalMinutes: refreshIntervalMinutes,
+        locale: locale,
+        rateAdjustmentPercent: rateAdjustmentPercent,
       );
 }

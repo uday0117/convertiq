@@ -4,6 +4,7 @@ import 'package:convertiq/core/constants/app_constants.dart';
 import 'package:convertiq/core/controllers/app_settings_controller.dart';
 import 'package:convertiq/core/services/analytics_service.dart';
 import 'package:convertiq/core/theme/app_theme.dart';
+import 'package:convertiq/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -14,17 +15,20 @@ class ConvertiqApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!Get.isRegistered<AppSettingsController>()) {
-      return _buildApp(themeMode: ThemeMode.system);
+      return _buildApp(themeMode: ThemeMode.system, locale: null);
     }
 
     final appSettingsController = Get.find<AppSettingsController>();
 
     return Obx(
-      () => _buildApp(themeMode: appSettingsController.themeMode.value),
+      () => _buildApp(
+        themeMode: appSettingsController.themeMode.value,
+        locale: appSettingsController.locale.value,
+      ),
     );
   }
 
-  Widget _buildApp({required ThemeMode themeMode}) {
+  Widget _buildApp({required ThemeMode themeMode, Locale? locale}) {
     final navigatorObservers = <NavigatorObserver>[];
     if (Get.isRegistered<AnalyticsService>()) {
       navigatorObservers.add(Get.find<AnalyticsService>().observer);
@@ -36,6 +40,9 @@ class ConvertiqApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       initialBinding: InitialBinding(),
       initialRoute: AppPages.initial,
       getPages: AppPages.routes,

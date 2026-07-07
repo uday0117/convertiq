@@ -1,5 +1,7 @@
 import 'package:convertiq/core/constants/app_constants.dart';
+import 'package:convertiq/core/utils/l10n_extension.dart';
 import 'package:convertiq/domain/entities/currency.dart';
+import 'package:convertiq/features/currency/widgets/currency_flag.dart';
 import 'package:flutter/material.dart';
 
 /// Searchable bottom sheet for choosing a currency.
@@ -9,11 +11,15 @@ class CurrencyPickerSheet extends StatefulWidget {
     required this.title,
     required this.currencies,
     required this.selectedCode,
+    this.favoriteCodes = const [],
+    this.onToggleFavorite,
   });
 
   final String title;
   final List<Currency> currencies;
   final String selectedCode;
+  final List<String> favoriteCodes;
+  final ValueChanged<String>? onToggleFavorite;
 
   @override
   State<CurrencyPickerSheet> createState() => _CurrencyPickerSheetState();
@@ -42,6 +48,7 @@ class _CurrencyPickerSheetState extends State<CurrencyPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final filtered = _filteredCurrencies;
 
     return DraggableScrollableSheet(
@@ -68,15 +75,17 @@ class _CurrencyPickerSheetState extends State<CurrencyPickerSheet> {
                 children: [
                   Text(
                     widget.title,
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: _searchController,
-                    decoration: const InputDecoration(
-                      hintText: 'Search currency',
-                      prefixIcon: Icon(Icons.search_rounded),
+                    decoration: InputDecoration(
+                      hintText: l10n.searchCurrency,
+                      prefixIcon: const Icon(Icons.search_rounded),
                     ),
                     onChanged: (value) => setState(() => _query = value.trim()),
                   ),
@@ -87,7 +96,7 @@ class _CurrencyPickerSheetState extends State<CurrencyPickerSheet> {
               child: filtered.isEmpty
                   ? Center(
                       child: Text(
-                        'No currencies found',
+                        l10n.noCurrenciesFound,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -95,37 +104,70 @@ class _CurrencyPickerSheetState extends State<CurrencyPickerSheet> {
                     )
                   : ListView.separated(
                       controller: scrollController,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppConstants.defaultPadding,
+                      ),
                       itemCount: filtered.length,
                       separatorBuilder: (context, index) =>
-                          const Divider(height: 1),
+                          const SizedBox(height: 4),
                       itemBuilder: (context, index) {
                         final currency = filtered[index];
                         final isSelected =
                             currency.code == widget.selectedCode;
 
-                        return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: isSelected
-                                ? theme.colorScheme.primaryContainer
-                                : theme.colorScheme.surfaceContainerHighest,
-                            child: Text(
-                              currency.code.substring(0, 1),
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: isSelected
-                                    ? theme.colorScheme.onPrimaryContainer
-                                    : theme.colorScheme.onSurfaceVariant,
+                        return Material(
+                          color: isSelected
+                              ? theme.colorScheme.primaryContainer
+                                  .withValues(alpha: 0.35)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(14),
+                          child: ListTile(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            leading: CurrencyFlag(
+                              currencyCode: currency.code,
+                              size: 40,
+                              selected: isSelected,
+                            ),
+                            title: Text(
+                              currency.code,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
+                            subtitle: Text(
+                              currency.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (widget.onToggleFavorite != null)
+                                  IconButton(
+                                    icon: Icon(
+                                      widget.favoriteCodes.contains(currency.code)
+                                          ? Icons.star_rounded
+                                          : Icons.star_outline_rounded,
+                                      color: widget.favoriteCodes
+                                              .contains(currency.code)
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.outline,
+                                    ),
+                                    onPressed: () =>
+                                        widget.onToggleFavorite!(currency.code),
+                                  ),
+                                if (isSelected)
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                              ],
+                            ),
+                            onTap: () =>
+                                Navigator.of(context).pop(currency.code),
                           ),
-                          title: Text(currency.code),
-                          subtitle: Text(currency.name),
-                          trailing: isSelected
-                              ? Icon(
-                                  Icons.check_circle_rounded,
-                                  color: theme.colorScheme.primary,
-                                )
-                              : null,
-                          onTap: () => Navigator.of(context).pop(currency.code),
                         );
                       },
                     ),

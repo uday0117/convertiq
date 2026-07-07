@@ -1,3 +1,4 @@
+import 'package:convertiq/core/constants/locale_options.dart';
 import 'package:convertiq/core/utils/theme_mode_mapper.dart';
 import 'package:convertiq/domain/entities/app_settings.dart';
 import 'package:convertiq/domain/repositories/user_preferences_repository.dart';
@@ -12,6 +13,7 @@ class AppSettingsController extends GetxController {
 
   final Rxn<AppSettings> settings = Rxn<AppSettings>();
   final Rx<ThemeMode> themeMode = ThemeMode.system.obs;
+  final Rxn<Locale> locale = Rxn<Locale>();
 
   int get decimalPlaces => settings.value?.decimalPlaces ?? 2;
 
@@ -43,10 +45,23 @@ class AppSettingsController extends GetxController {
     );
   }
 
+  Future<void> updateLocale(String localeKey) async {
+    final current = settings.value;
+    if (current == null) return;
+
+    await updateSettings(current.copyWith(locale: localeKey));
+  }
+
   void _applySettings(AppSettings value) {
     settings.value = value;
     final mode = ThemeModeMapper.fromStorageKey(value.themeMode);
     themeMode.value = mode;
     Get.changeThemeMode(mode);
+
+    final resolvedLocale = AppLocaleOptions.localeForKey(value.locale);
+    locale.value = resolvedLocale;
+    if (resolvedLocale != null) {
+      Get.updateLocale(resolvedLocale);
+    }
   }
 }

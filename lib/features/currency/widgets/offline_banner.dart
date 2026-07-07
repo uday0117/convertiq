@@ -1,5 +1,6 @@
 import 'package:convertiq/core/constants/app_constants.dart';
 import 'package:convertiq/core/theme/app_colors.dart';
+import 'package:convertiq/core/utils/l10n_extension.dart';
 import 'package:flutter/material.dart';
 
 /// Banner shown when the device has no network connection.
@@ -31,7 +32,7 @@ class OfflineBanner extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'You are offline. Showing cached rates when available.',
+              context.l10n.offlineMessage,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurface,
               ),

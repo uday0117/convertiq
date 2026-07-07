@@ -9,3 +9,6 @@
 # Firebase
 -keep class com.google.firebase.** { *; }
 -dontwarn com.google.firebase.**
+
+# Play Core (referenced by Flutter deferred components; not used in this app)
+-dontwarn com.google.android.play.core.**

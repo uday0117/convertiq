@@ -1,9 +1,13 @@
 import 'package:convertiq/core/database/hive_service.dart';
 import 'package:convertiq/core/services/ad_service.dart';
+import 'package:convertiq/core/services/notification_service.dart';
+import 'package:convertiq/core/services/rate_alert_service.dart';
 import 'package:convertiq/core/services/analytics_service.dart';
 import 'package:convertiq/core/services/crashlytics_service.dart';
 import 'package:convertiq/core/services/premium_service.dart';
 import 'package:convertiq/core/utils/logger.dart';
+import 'package:convertiq/domain/repositories/currency_repository.dart';
+import 'package:convertiq/domain/repositories/user_preferences_repository.dart';
 import 'package:convertiq/firebase_options.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -43,6 +47,10 @@ abstract final class AppBootstrap {
   }
 
   static Future<void> _registerServices() async {
+    if (!Get.isRegistered<NotificationService>()) {
+      await initNotificationService();
+    }
+
     if (!Get.isRegistered<AnalyticsService>()) {
       Get.put<AnalyticsService>(
         AnalyticsService(FirebaseAnalytics.instance),
@@ -53,6 +61,17 @@ abstract final class AppBootstrap {
     if (!Get.isRegistered<PremiumService>()) {
       await Get.putAsync<PremiumService>(
         () async => PremiumService(Get.find<HiveService>()).init(),
+        permanent: true,
+      );
+    }
+
+    if (!Get.isRegistered<RateAlertService>()) {
+      await Get.putAsync<RateAlertService>(
+        () async => RateAlertService(
+          Get.find<UserPreferencesRepository>(),
+          Get.find<CurrencyRepository>(),
+          Get.find<NotificationService>(),
+        ).init(),
         permanent: true,
       );
     }

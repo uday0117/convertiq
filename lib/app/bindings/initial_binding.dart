@@ -68,12 +68,7 @@ class InitialBinding extends Bindings {
 
   void _registerRepositories() {
     Get.lazyPut<AppRepository>(
-      () => AppRepositoryImpl(
-        remoteDataSource: Get.find<AppRemoteDataSource>(),
-        localDataSource: Get.find<AppLocalDataSource>(),
-        connectivityService: Get.find<ConnectivityService>(),
-        errorHandler: Get.find<ErrorHandler>(),
-      ),
+      () => AppRepositoryImpl(),
       fenix: true,
     );
     Get.lazyPut<CurrencyRepository>(

@@ -34,9 +34,10 @@ final class LoggingInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    AppLogger.error(
-      '<-- ${err.response?.statusCode ?? 'ERR'} ${err.requestOptions.uri}',
-      error: err.message,
+    AppLogger.warning(
+      '<-- ${err.response?.statusCode ?? 'ERR'} ${err.requestOptions.uri}: '
+      '${err.message ?? err.type.name}',
+      tag: _tag,
     );
     handler.next(err);
   }

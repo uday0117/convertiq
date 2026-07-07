@@ -1,6 +1,7 @@
 import 'package:convertiq/core/services/analytics_service.dart';
 import 'package:convertiq/core/services/ad_service.dart';
 import 'package:convertiq/core/services/premium_service.dart';
+import 'package:convertiq/core/constants/locale_options.dart';
 import 'package:convertiq/core/constants/settings_constants.dart';
 import 'package:convertiq/core/controllers/app_settings_controller.dart';
 import 'package:convertiq/core/utils/theme_mode_mapper.dart';
@@ -89,6 +90,14 @@ class SettingsController extends GetxController {
       settingKey: 'refresh_interval',
     );
   }
+
+  Future<void> setLocale(String localeKey) async {
+    await _appSettingsController.updateLocale(localeKey);
+    await _analytics?.logSettingsChanged('locale');
+  }
+
+  String get selectedLocaleKey =>
+      settings.value?.locale ?? AppLocaleOptions.systemKey;
 
   Future<void> watchAdForPremium() async {
     final adService = _adService;

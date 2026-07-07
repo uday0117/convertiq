@@ -9,6 +9,8 @@ class AppSettings extends Entity {
     required this.showOfflineIndicator,
     required this.themeMode,
     required this.refreshIntervalMinutes,
+    required this.locale,
+    this.rateAdjustmentPercent = 0,
   });
 
   final String defaultBaseCurrency;
@@ -17,6 +19,8 @@ class AppSettings extends Entity {
   final bool showOfflineIndicator;
   final String themeMode;
   final int refreshIntervalMinutes;
+  final String locale;
+  final double rateAdjustmentPercent;
 
   AppSettings copyWith({
     String? defaultBaseCurrency,
@@ -25,6 +29,8 @@ class AppSettings extends Entity {
     bool? showOfflineIndicator,
     String? themeMode,
     int? refreshIntervalMinutes,
+    String? locale,
+    double? rateAdjustmentPercent,
   }) {
     return AppSettings(
       defaultBaseCurrency: defaultBaseCurrency ?? this.defaultBaseCurrency,
@@ -36,6 +42,9 @@ class AppSettings extends Entity {
       themeMode: themeMode ?? this.themeMode,
       refreshIntervalMinutes:
           refreshIntervalMinutes ?? this.refreshIntervalMinutes,
+      locale: locale ?? this.locale,
+      rateAdjustmentPercent:
+          rateAdjustmentPercent ?? this.rateAdjustmentPercent,
     );
   }
 }

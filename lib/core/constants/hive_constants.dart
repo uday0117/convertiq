@@ -13,7 +13,11 @@ abstract final class HiveConstants {
   static const String favoritesKey = 'favorites';
   static const String recentConversionsKey = 'recent_conversions';
   static const String appSettingsKey = 'app_settings';
+  static const String rateAlertsKey = 'rate_alerts';
 
   /// Maximum number of recent conversions to retain.
   static const int maxRecentConversions = 20;
+
+  /// Maximum active rate alerts.
+  static const int maxRateAlerts = 10;
 }

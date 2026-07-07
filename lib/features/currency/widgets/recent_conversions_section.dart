@@ -1,8 +1,10 @@
 import 'package:convertiq/core/constants/app_constants.dart';
+import 'package:convertiq/core/utils/l10n_extension.dart';
 import 'package:convertiq/core/utils/number_formatter.dart';
 import 'package:convertiq/core/widgets/app_card.dart';
 import 'package:convertiq/core/widgets/empty_state.dart';
 import 'package:convertiq/domain/entities/recent_conversion.dart';
+import 'package:convertiq/features/currency/widgets/currency_flag.dart';
 import 'package:flutter/material.dart';
 
 /// Displays a scrollable list of recent currency conversions.
@@ -23,6 +25,7 @@ class RecentConversionsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -31,14 +34,16 @@ class RecentConversionsSection extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Recent conversions',
-                style: theme.textTheme.titleMedium,
+                l10n.recentConversions,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             if (conversions.isNotEmpty)
               TextButton(
                 onPressed: onClear,
-                child: const Text('Clear'),
+                child: Text(l10n.clear),
               ),
           ],
         ),
@@ -46,8 +51,8 @@ class RecentConversionsSection extends StatelessWidget {
         if (conversions.isEmpty)
           AppCard(
             child: EmptyState(
-              title: 'No recent conversions',
-              message: 'Your conversion history will appear here.',
+              title: l10n.noRecentConversions,
+              message: l10n.noRecentConversionsMessage,
               icon: Icons.history_rounded,
             ),
           )
@@ -102,17 +107,20 @@ class _RecentConversionTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.history_rounded,
-              color: theme.colorScheme.primary,
-              size: 20,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CurrencyFlag(currencyCode: conversion.fromCurrency, size: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              CurrencyFlag(currencyCode: conversion.toCurrency, size: 32),
+            ],
           ),
           const SizedBox(width: 12),
           Expanded(

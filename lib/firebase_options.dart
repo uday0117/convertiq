@@ -9,15 +9,18 @@ import 'package:flutter/foundation.dart'
 abstract final class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      return web;
+      throw UnsupportedError(
+        'DefaultFirebaseOptions have not been configured for web.',
+      );
     }
     return switch (defaultTargetPlatform) {
       TargetPlatform.android => android,
       TargetPlatform.iOS => ios,
-      TargetPlatform.macOS => macos,
-      TargetPlatform.windows => windows,
-      TargetPlatform.linux => throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for linux.',
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux =>
+        throw UnsupportedError(
+          'DefaultFirebaseOptions are only configured for Android and iOS.',
         ),
       _ => throw UnsupportedError(
           'DefaultFirebaseOptions are not supported for this platform.',
@@ -25,47 +28,19 @@ abstract final class DefaultFirebaseOptions {
     };
   }
 
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_WEB_API_KEY',
-    appId: 'REPLACE_WITH_WEB_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_SENDER_ID',
-    projectId: 'convertiq',
-    authDomain: 'convertiq.firebaseapp.com',
-    storageBucket: 'convertiq.appspot.com',
-  );
-
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_ANDROID_API_KEY',
-    appId: 'REPLACE_WITH_ANDROID_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_SENDER_ID',
-    projectId: 'convertiq',
-    storageBucket: 'convertiq.appspot.com',
+    apiKey: 'AIzaSyCsTkf4LoXbE_4DcQXI0fzhSlC0Y-f5xVE',
+    appId: '1:626534627142:android:9e7414518cc6baa4725747',
+    messagingSenderId: '626534627142',
+    projectId: 'convertiq-27c50',
+    storageBucket: 'convertiq-27c50.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_IOS_API_KEY',
-    appId: 'REPLACE_WITH_IOS_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_SENDER_ID',
-    projectId: 'convertiq',
-    storageBucket: 'convertiq.appspot.com',
+    apiKey: 'AIzaSyCt7tfd-ue2ct6UFRbC0WuchLZu7MSdo3c',
+    appId: '1:626534627142:ios:c6a5f07fae24db1f725747',
+    messagingSenderId: '626534627142',
+    projectId: 'convertiq-27c50',
+    storageBucket: 'convertiq-27c50.firebasestorage.app',
     iosBundleId: 'com.ukrsolutions.convertiq',
-  );
-
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_MACOS_API_KEY',
-    appId: 'REPLACE_WITH_MACOS_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_SENDER_ID',
-    projectId: 'convertiq',
-    storageBucket: 'convertiq.appspot.com',
-    iosBundleId: 'com.ukrsolutions.convertiq',
-  );
-
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_WINDOWS_API_KEY',
-    appId: 'REPLACE_WITH_WINDOWS_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_SENDER_ID',
-    projectId: 'convertiq',
-    authDomain: 'convertiq.firebaseapp.com',
-    storageBucket: 'convertiq.appspot.com',
   );
 }

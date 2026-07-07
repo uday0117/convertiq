@@ -1,6 +1,7 @@
 import 'package:convertiq/data/models/app_info_model.dart';
 import 'package:convertiq/data/models/app_settings_model.dart';
 import 'package:convertiq/data/models/conversion_result_model.dart';
+import 'package:convertiq/data/models/rate_alert_model.dart';
 
 /// Contract for local data sources.
 ///
@@ -17,4 +18,7 @@ abstract class AppLocalDataSource {
 
   Future<AppSettingsModel> getAppSettings();
   Future<void> saveAppSettings(AppSettingsModel settings);
+
+  Future<List<RateAlertModel>> getRateAlerts();
+  Future<void> saveRateAlerts(List<RateAlertModel> alerts);
 }

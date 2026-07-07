@@ -110,6 +110,19 @@ abstract final class AppTheme {
         space: 1,
         thickness: 1,
       ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        side: BorderSide(color: colorScheme.outlineVariant),
+        labelStyle: base.textTheme.labelLarge,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        elevation: 0,
+        height: 64,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        indicatorColor: colorScheme.primaryContainer,
+      ),
     );
   }
 }

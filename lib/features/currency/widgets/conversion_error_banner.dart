@@ -1,5 +1,6 @@
 import 'package:convertiq/core/constants/app_constants.dart';
 import 'package:convertiq/core/theme/app_colors.dart';
+import 'package:convertiq/core/utils/l10n_extension.dart';
 import 'package:flutter/material.dart';
 
 /// Inline error banner for conversion failures.
@@ -18,6 +19,7 @@ class ConversionErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -41,7 +43,7 @@ class ConversionErrorBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Conversion failed',
+                  l10n.conversionFailed,
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: AppColors.error,
                     fontWeight: FontWeight.w600,
@@ -62,7 +64,7 @@ class ConversionErrorBanner extends StatelessWidget {
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text('Try again'),
+                    child: Text(l10n.tryAgain),
                   ),
                 ],
               ],

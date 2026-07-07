@@ -46,5 +46,6 @@ app.*.map.json
 
 # Release signing and Firebase config (use .example templates)
 /android/key.properties
-/android/upload-keystore.jks
+/android/app/*.jks
+/android/app/*.keystore
 /android/app/google-services.json

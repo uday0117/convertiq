@@ -1,0 +1,124 @@
+{
+  "@@locale": "en",
+  "appName": "Convertiq",
+  "from": "From",
+  "to": "To",
+  "amount": "Amount",
+  "calculator": "Calculator",
+  "convertedAmount": "Converted amount",
+  "copyResult": "Copy result",
+  "shareResult": "Share result",
+  "searchCurrency": "Search currency",
+  "noCurrenciesFound": "No currencies found",
+  "recentConversions": "Recent conversions",
+  "clear": "Clear",
+  "noRecentConversions": "No recent conversions",
+  "noRecentConversionsMessage": "Your conversion history will appear here.",
+  "viewRateHistory": "View rate history",
+  "settings": "Settings",
+  "offlineMessage": "You are offline. Showing cached rates when available.",
+  "conversionFailed": "Conversion failed",
+  "tryAgain": "Try again",
+  "retry": "Retry",
+  "copied": "Copied",
+  "unableToLoadCurrencies": "Unable to load currencies",
+  "exchangeRate": "1 {from} = {rate} {to}",
+  "@exchangeRate": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "rate": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "updatedAt": "Updated {date}",
+  "@updatedAt": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "selectCurrency": "Select currency",
+  "language": "Language",
+  "systemDefault": "System default",
+  "english": "English",
+  "spanish": "Spanish",
+  "french": "French",
+  "german": "German",
+  "hindi": "Hindi",
+  "arabic": "Arabic",
+  "portuguese": "Portuguese",
+  "japanese": "Japanese",
+  "shareViaApp": "Via {appName}",
+  "@shareViaApp": {
+    "placeholders": {
+      "appName": {"type": "String"}
+    }
+  },
+  "shareRateLine": "Rate: 1 {from} = {rate} {to}",
+  "@shareRateLine": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "rate": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "shareUpdatedLine": "Updated: {date}",
+  "@shareUpdatedLine": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "favoriteCurrencies": "Favorites",
+  "multiCurrencyCompare": "Quick compare",
+  "multiCurrencyHint": "Same amount in your favorite currencies",
+  "popularCurrencies": "Popular currencies",
+  "splashTagline": "Fast, reliable currency conversion with live rates and charts",
+  "getStarted": "Get started",
+  "splashFeatureLiveRates": "Live exchange rates updated in real time",
+  "splashFeatureHistory": "Historical charts and rate statistics",
+  "splashFeatureOffline": "Works offline with cached rates",
+  "tipSplit": "Tip & Split",
+  "tipSplitTitle": "Tip & split bill",
+  "billAmount": "Bill amount",
+  "tipPercent": "Tip percentage",
+  "splitBetween": "Split between",
+  "people": "people",
+  "tipAmount": "Tip amount",
+  "totalWithTip": "Total with tip",
+  "perPerson": "Per person",
+  "rateAdjustment": "Rate adjustment",
+  "rateAdjustmentHint": "Adjust for airport, hotel, or street exchange rates",
+  "reset": "Reset",
+  "adjusted": "adjusted",
+  "rateAlerts": "Rate alerts",
+  "createRateAlert": "Create alert",
+  "currentRate": "Current rate: {rate}",
+  "@currentRate": {
+    "placeholders": {
+      "rate": {"type": "String"}
+    }
+  },
+  "targetRate": "Target rate",
+  "targetRateHint": "Notify when 1 from currency equals this rate",
+  "alertWhenAbove": "Above",
+  "alertWhenBelow": "Below",
+  "createAlert": "Create alert",
+  "activeAlerts": "Active alerts",
+  "triggeredAlerts": "Triggered alerts",
+  "noRateAlerts": "No rate alerts",
+  "noRateAlertsMessage": "Set a target rate and get notified when it is hit.",
+  "alertAboveTarget": "Alert when rate ≥ {rate}",
+  "@alertAboveTarget": {
+    "placeholders": {
+      "rate": {"type": "String"}
+    }
+  },
+  "alertBelowTarget": "Alert when rate ≤ {rate}",
+  "@alertBelowTarget": {
+    "placeholders": {
+      "rate": {"type": "String"}
+    }
+  },
+  "deleteAlert": "Delete alert",
+  "homeWidget": "Home screen widget",
+  "homeWidgetHint": "Add Convertiq widget from your launcher to see live rates"
+}

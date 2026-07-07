@@ -55,12 +55,11 @@ class SettingsView extends GetView<SettingsController> {
             _SettingsTile(
               icon: Icons.palette_outlined,
               title: 'Theme',
-              trailing: _ThemePicker(
+              bottom: _ThemePicker(
                 selected: controller.selectedThemeMode,
                 enabled: !isSaving,
                 onSelected: controller.setThemeMode,
               ),
-              showChevron: false,
             ),
             const SizedBox(height: 20),
             _SectionLabel(title: 'Converter'),
@@ -80,12 +79,11 @@ class SettingsView extends GetView<SettingsController> {
             _SettingsTile(
               icon: Icons.numbers_rounded,
               title: 'Decimal places',
-              trailing: _DecimalPrecisionSelector(
+              bottom: _DecimalPrecisionSelector(
                 selected: settings.decimalPlaces,
                 onSelected: controller.setDecimalPlaces,
                 enabled: !isSaving,
               ),
-              showChevron: false,
             ),
             const SizedBox(height: 20),
             _SectionLabel(title: 'Legal'),
@@ -219,6 +217,7 @@ class _SettingsTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.bottom,
     this.onTap,
     this.showChevron = true,
   });
@@ -227,6 +226,7 @@ class _SettingsTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? trailing;
+  final Widget? bottom;
   final VoidCallback? onTap;
   final bool showChevron;
 
@@ -238,18 +238,56 @@ class _SettingsTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       elevation: 0,
       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-      child: ListTile(
-        leading: Icon(icon, color: theme.colorScheme.primary),
-        title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle!),
-        trailing: trailing ??
-            (showChevron && onTap != null
-                ? Icon(
-                    Icons.chevron_right_rounded,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  )
-                : null),
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: theme.colorScheme.primary),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: theme.textTheme.bodyLarge),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (bottom == null && trailing != null) trailing!,
+                  if (bottom == null &&
+                      trailing == null &&
+                      showChevron &&
+                      onTap != null)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                ],
+              ),
+              if (bottom != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [bottom!],
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -402,6 +440,9 @@ class _DecimalPrecisionSelector extends StatelessWidget {
       onSelectionChanged:
           enabled ? (selection) => onSelected(selection.first) : null,
       showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+      ),
     );
   }
 }

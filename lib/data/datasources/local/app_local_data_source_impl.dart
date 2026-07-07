@@ -6,6 +6,7 @@ import 'package:convertiq/data/datasources/local/app_local_data_source.dart';
 import 'package:convertiq/data/models/app_info_model.dart';
 import 'package:convertiq/data/models/app_settings_model.dart';
 import 'package:convertiq/data/models/conversion_result_model.dart';
+import 'package:convertiq/data/models/rate_alert_model.dart';
 
 /// Local data source backed by Hive persistent storage.
 final class AppLocalDataSourceImpl implements AppLocalDataSource {
@@ -187,6 +188,56 @@ final class AppLocalDataSourceImpl implements AppLocalDataSource {
     } catch (error, stackTrace) {
       AppLogger.error(
         'Failed to save app settings',
+        tag: _tag,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      throw CacheException(error.toString());
+    }
+  }
+
+  @override
+  Future<List<RateAlertModel>> getRateAlerts() async {
+    try {
+      await _hiveService.openBox(HiveConstants.appBox);
+      final cached = _hiveService.get(
+        HiveConstants.appBox,
+        HiveConstants.rateAlertsKey,
+        defaultValue: <Map>[],
+      );
+
+      if (cached is! List) return [];
+
+      return cached
+          .whereType<Map>()
+          .map(
+            (item) => RateAlertModel.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          )
+          .toList();
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to read rate alerts',
+        tag: _tag,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      throw CacheException(error.toString());
+    }
+  }
+
+  @override
+  Future<void> saveRateAlerts(List<RateAlertModel> alerts) async {
+    try {
+      await _hiveService.put(
+        HiveConstants.appBox,
+        HiveConstants.rateAlertsKey,
+        alerts.map((model) => model.toJson()).toList(),
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to save rate alerts',
         tag: _tag,
         error: error,
         stackTrace: stackTrace,
